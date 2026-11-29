@@ -1,9 +1,26 @@
-
+import os
+import hmac
 from pathlib import Path
 import joblib
 import pandas as pd
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
+from fastapi.security import APIKeyHeader
 from pydantic import BaseModel
+
+API_KEY = os.getenv("API_KEY")
+
+apiKeyHeader = APIKeyHeader(
+    name="x-api-key",
+    auto_error=False
+)
+
+
+def verifyApiKey(apiKey: str = Depends(apiKeyHeader)):
+    if not API_KEY or not apiKey or not hmac.compare_digest(apiKey, API_KEY):
+        raise HTTPException(
+            status_code=403,
+            detail="Invalid or missing API key"
+        )
 
 class FraudPredictionRequest(BaseModel):
     income: float
@@ -86,18 +103,23 @@ class FraudDetectionApi:
             title="Bank Account Fraud Detection API",
             version="1.0.0"
         )
-
         self.registerRoutes()
 
     def registerRoutes(self):
-        @self.app.post("/predict", response_model=FraudPredictionResponse)
+        @self.app.post(
+            "/predict",
+            response_model=FraudPredictionResponse,
+            dependencies=[Depends(verifyApiKey)]
+        )
         def predict(request: FraudPredictionRequest):
             try:
                 features = request.model_dump()
                 return self.service.predict(features)
             except Exception:
-                raise HTTPException(status_code=500, detail="Fraud prediction failed")
-
+                raise HTTPException(
+                    status_code=500,
+                    detail="Fraud prediction failed"
+                )
 
 fraudDetectionApi = FraudDetectionApi()
 app = fraudDetectionApi.app

@@ -7,6 +7,7 @@ Type=simple
 User=root
 Group=root
 WorkingDirectory=/root/BankFraudDetection
+Environment="API_KEY=a8F3mQ9vL2xR7pW5nD6cT1zH4jY8sB0k"
 ExecStart=/root/BankFraudDetection/.venv/bin/uvicorn fraudDetectionApi:app --host 0.0.0.0 --port 8000
 Restart=always
 RestartSec=5
